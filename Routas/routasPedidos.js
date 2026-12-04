@@ -1,4 +1,7 @@
 import {Router} from 'express';
+
+import { checkRoutePermission } from '../controllers/authControllers.js';
+
 import {
     getPedidos,
     getPedidosPendientes,
@@ -17,9 +20,9 @@ router.get('/pendientes', getPedidosPendientes);
 router.get('/completados', getPedidosCompletados);
 router.get('/:id',getPedidosId);
 router.post('/', createPedidos);
-router.patch('/:id', updateEstadoPedidosId);
-router.put('/:id', updatePedidosId );
-router.delete('/:id',deletePedidosId);
+router.patch('/:id', checkRoutePermission, updateEstadoPedidosId);
+router.put('/:id',  checkRoutePermission, updatePedidosId );
+router.delete('/:id', checkRoutePermission, deletePedidosId);
 
 export default router;
 

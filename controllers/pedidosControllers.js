@@ -1,6 +1,7 @@
 // Array de pedidos 
 import {supabase} from '../supabaseClient.js'
 
+
 // Recibir todos los pedidos 
 
 export const getPedidos = async (req, res) => {
@@ -134,12 +135,12 @@ export const updateEstadoPedidosId = async (req, res) => {
 
 export const updatePedidosId = async (req, res) => {
     try { 
-        const {cliente, item, total, estado} = req.body;
+        const  {cliente, item, total } = req.body;
         const { id } = req.params;
 
         const { data, error } = await supabase
         .from("pedidos")
-        .update(cliente, item, total, estado)
+        .update(cliente, item, total )
         .eq("id" , id)
         .select()
         .maybeSingle();
