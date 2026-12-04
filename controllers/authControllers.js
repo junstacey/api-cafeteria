@@ -1,10 +1,8 @@
 import { supabase } from "../supabaseClient.js";
 
-export async function checkRoutePermission(
-  req,
-  res,
-  next
-) {
+export  function checkRole(rolesPermitidos){
+  return async (req, res, next) =>
+{
   try {
     const token = req.headers.authorization?.replace(
       'Bearer ',
@@ -31,7 +29,6 @@ export async function checkRoutePermission(
       await supabase
         .from('route_access')
         .select('role')
-        .eq('route_id', req.params.routeId)
         .ilike('email', user.email);
 
     if (permissionError) {
@@ -42,10 +39,8 @@ export async function checkRoutePermission(
 
     const role = permissions?.[0]?.role;
 
-    if (!role) {
-      return res.status(403).json({
-        error: 'No tienes acceso a esta ruta'
-      });
+    if (!role || !rolesPermitidos.includes(role)) {
+      return res.status(403).json({ error: 'No tienes permisos para realiar este acción' });
     }
 
     req.user = user;
@@ -58,4 +53,5 @@ export async function checkRoutePermission(
       error: 'Error interno'
     });
   }
+ }
 }
