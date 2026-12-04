@@ -85,16 +85,87 @@ export const getPedidosId = async (req, res) => {
 export const createPedidos = async (req, res) => {
     try { 
         const { cliente, item } = req.body;
-
+        // Validar campos obligatorios
         if (!cliente || !item ) {
             return res.status(400).json({
                  error: "Todos los campos son obligatorios"
             });
         }
+        
+        // Validar que el campo item sea un array y no esté vacío
+        if (!Array.isArray(item) || item.length === 0 ) {
+            return res.status(400).json({ error: "El campo item no puede estar vacío: envia una lista de productos"});
+        }
+        //Validar estructura de los producctos en el array item
+        if (!item.every(product =>
+             product.nombre && 
+             typeof product.nombre === "string"  && 
+             product.nombre.trim() !== "" &&
+            Number.isInteger(product.cantidad) &&
+            product.cantidad > 0))
+         {
+            return res.status(400).json({
+                error: "No existen productos con el nombre ingresado o cantidad inválida, por favor verifica el nombre del producto y la cantidad requerida"
+            });
+        }
 
+        //Normalizar los nombres de los productos para comprobar su existenciua en la base de datos
+        const itemNormalized = item.map(product => ({ 
+            nombre: product.nombre.trim().toLowerCase(),
+            cantidad: product.cantidad
+        }))
+        
+        // Obtener los nombres de los productos del pedido
+        const nombres = itemNormalized.map(product => product.nombre);
+
+        // Consultar los productos en la base de datos (Supabase)
+        const { data: productos, error: errorProductos } = await supabase
+       .from("productos")
+       .select("nombre, precio")
+       .in("nombres", nombres);
+
+        if (errorProductos) throw errorProductos;
+
+        //Verificar la existencia de los productos
+        if (!productos || productos.length !== nombres.length) {
+            return res.status(400).json({
+                error: "Uno o más productos no existen"
+            });
+        }
+
+         //Verificar si los precios existen en la base de datos
+         if (!productos.every(product =>
+            product.precio !== null &&
+            Number.isFinite(Number(product.precio)) &&
+            Number(product.precio) >= 0
+        )) {
+            return res.status(400).json({
+                error: "Uno o más productos no tienen precio válido"
+            });
+        }
+
+        // Construir pedido con precios de la base de datos
+        const itemsPedido = itemNormalized.map(item => {
+            const producto = productos.find(
+                p => p.nombre.toLowerCase() === item.nombre
+            );
+
+            return {
+                nombre: producto.nombre,
+                precio: producto.precio,
+                cantidad: item.cantidad,
+                subtotal: producto.precio * item.cantidad
+            };
+        });
+
+
+         // totalizar el precio de los proiductos en el pedido
+        const total = itemsPedido.reduce((acc, item) => acc + item.subtotal, 0);
+
+        // Insertar el pedido en la base de datos
         const { data, error } = await supabase
         .from("pedidos")
-        .insert([req.body])
+        .insert([{ cliente, item: itemsPedido, total }])
         .select();
 
         if (error) throw error;

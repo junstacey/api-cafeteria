@@ -16,7 +16,7 @@ Proyecto de API REST  diseñado para manejar pedidoS. Permite crear pedidos, lee
 
 1. **Clonar el repositorio:**
 ```bash
-npm install
+git clone https://github.com/junstacey/api-orders
 ```
 
 2. **Instalar dependencias:**
